@@ -1,0 +1,45 @@
+name: Build from ZIP
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Unzip mod source
+        run: |
+          mkdir -p mod_src
+          unzip -o "*.zip" -d mod_src
+          cd mod_src
+          if [ ! -f "build.gradle" ]; then
+            mv */* . 2>/dev/null || true
+          fi
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Build with Gradle
+        working-directory: ./mod_src
+        run: |
+          if [ -f "./gradlew" ]; then
+            chmod +x ./gradlew
+            ./gradlew build
+          else
+            gradle build
+          fi
+
+      - name: Upload built JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: toothless-mod-jar
+          path: mod_src/build/libs/*.jar
